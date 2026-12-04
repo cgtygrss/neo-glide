@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "trees": {
+    ".": {
+      "node_modules/@firebase/util": {
+        "version": "1.15.3",
+        "integrity": "sha512-c/z/gaIlaaLZEuGbE6sLUuJ61tskg1JghvhcNQzW948ASBinbVBBRnZTC4b4yt4LaEtJQkYlyzqLHcutFwEIvA==",
+        "action": "skip"
+      },
+      "node_modules/esbuild": {
+        "version": "0.28.2",
+        "integrity": "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==",
+        "action": "skip"
+      },
+      "node_modules/fsevents": {
+        "version": "2.3.3",
+        "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
+        "action": "skip"
+      },
+      "node_modules/protobufjs": {
+        "version": "7.6.6",
+        "integrity": "sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==",
+        "action": "skip"
+      }
+    },
+    "backend": {
+      "node_modules/@firebase/util": {
+        "version": "1.15.3",
+        "integrity": "sha512-c/z/gaIlaaLZEuGbE6sLUuJ61tskg1JghvhcNQzW948ASBinbVBBRnZTC4b4yt4LaEtJQkYlyzqLHcutFwEIvA==",
+        "action": "skip"
+      },
+      "node_modules/protobufjs": {
+        "version": "7.6.6",
+        "integrity": "sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==",
+        "action": "skip"
+      }
+    },
+    "tools/ci": {
+      "node_modules/protobufjs": {
+        "version": "7.6.6",
+        "integrity": "sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==",
+        "action": "skip"
+      },
+      "node_modules/re2": {
+        "version": "1.27.1",
+        "integrity": "sha512-J0RHubiwH/isNWD2Z+TX+hpVZCkaS/X30KPtYwckK5sjEaW8BRhnd15EPIjBB5GxD174iEVtJmmCoqfErH1qDQ==",
+        "action": "native-rebuild"
+      }
+    }
+  }
+}

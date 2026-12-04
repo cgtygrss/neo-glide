@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { DEFAULT_TEMPLATES, DAY } from '../shared/events.js';
+import { LEGAL_VERSIONS, legalNoticeKey } from '../shared/legal-notices.js';
 const enabled=Boolean(process.env.FIRESTORE_EMULATOR_HOST&&process.env.FIREBASE_AUTH_EMULATOR_HOST);
 test('authenticated server transactions, offline authorization, quotas and rules', {skip:!enabled,timeout:45000},async t=>{
  process.env.GCLOUD_PROJECT='demo-neo-glide';process.env.EVENT_AD_UNITS='test-unit';process.env.APPLE_APP_ID='6755588297';
@@ -21,7 +22,12 @@ test('authenticated server transactions, offline authorization, quotas and rules
  assert.equal((await call('sync',{},'invalid')).status,401);
  assert.equal((await call('adminRead')).status,403);
  await db.doc('configuration/events').set({published:DEFAULT_TEMPLATES.map(t=>({...t,revision:1,startsAt:Date.now()-DAY,endsAt:Date.now()+30*DAY}))});
- const first=(await call('sync')).body;assert.equal(first.instances.length,2);assert.ok(first.lease.id);
+ const legalAcknowledgement = { terms: LEGAL_VERSIONS.terms, privacy: LEGAL_VERSIONS.privacy, kvkk: LEGAL_VERSIONS.kvkk, acknowledgedAt: Date.now() - 1000 };
+ const first=(await call('sync', { legalAcknowledgement })).body;assert.equal(first.instances.length,2);assert.ok(first.lease.id);
+ const noticeRecord = (await db.doc(`players/${a.localId}`).get()).data().legalAcknowledgements[legalNoticeKey()];
+ assert.equal(noticeRecord.acknowledgedAt, legalAcknowledgement.acknowledgedAt); assert.ok(noticeRecord.recordedAt >= legalAcknowledgement.acknowledgedAt);
+ await call('sync', { legalAcknowledgement: { ...legalAcknowledgement, acknowledgedAt: Date.now() } });
+ assert.deepEqual((await db.doc(`players/${a.localId}`).get()).data().legalAcknowledgements[legalNoticeKey()], noticeRecord, 'Same approved notice version must not rewrite an existing acknowledgement');
  assert.equal((await call('sync')).body.lease.id,first.lease.id);
  assert.equal((await call('sync',{uid:b.localId})).status,400);
  const save={neon_glide_wallet_v3:JSON.stringify({version:3,balance:100,transactions:{},entitlements:{},legacyPurchases:{},eventCosmetics:{nebula_circuit:true}}),neon_glide_equipped_ship:'default'};

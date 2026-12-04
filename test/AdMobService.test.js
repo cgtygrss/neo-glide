@@ -154,6 +154,10 @@ function consentFixture() {
 
 test('consent and ATT resolve before the ads SDK starts, including concurrent initialization', async () => {
   const { controller, calls } = consentFixture();
+  const preparation = controller.prepare();
+  assert.equal(controller.prepare(), preparation);
+  assert.equal((await preparation).ready, true);
+  assert.deepEqual(calls, ['consentInfo', 'consentForm', 'consentInfo', 'trackingStatus', 'trackingPrompt']);
   const first = controller.initialize();
   assert.equal(controller.initialize(), first);
   assert.equal((await first).ready, true);
@@ -188,6 +192,8 @@ test('privacy options work before SDK start, permit a later grant and block requ
   assert.equal(calls.includes('sdkStart'), false);
   state.afterForm = true;
   assert.equal((await controller.showPrivacyOptions()).ready, true);
+  assert.equal(calls.includes('sdkStart'), false);
+  assert.equal(calls.includes('trackingPrompt'), false);
   assert.equal((await controller.initialize()).ready, true);
   state.afterForm = false;
   assert.equal((await controller.showPrivacyOptions()).ready, false);

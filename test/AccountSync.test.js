@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { getLocalProfile, putLocalProfile } from '../src/account/ProfileStorage.js';
+import { verifiedProcessingFixture, seedLegalAcknowledgement } from './helpers/PrivacyFixture.js';
+verifiedProcessingFixture();
 
 // Exercise the real coordinator and persistence with an isolated identity/API.
 // No Firebase project or live credentials are used by these tests.
@@ -23,6 +25,7 @@ async function fixture() {
   };
   globalThis.window = new EventTarget();
   localStorage.setItem('neo_glide_audience_v1', JSON.stringify({ version: 1, group: 'adult' }));
+  seedLegalAcknowledgement();
   localStorage.setItem('neo_glide_accounts_v1', JSON.stringify({ owner: 'pilot', guest: 'device-guest' }));
   const initial = { data: { neon_glide_pilot_profile_v2: '{"level":2}' }, revision: 1, dirty: false };
   putLocalProfile('pilot', initial);

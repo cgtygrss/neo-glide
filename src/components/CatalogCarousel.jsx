@@ -1,10 +1,14 @@
+import { useTranslation } from '../i18n/useTranslation.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { catalogSwipeDirection, advanceCatalogWheel } from './CatalogSwipe';
 import './CatalogCarousel.css';
 
-export default function CatalogCarousel({ items, selectedId, onSelect, label, itemLabel = 'item', accent = '#8fe1d4', children }) {
+export default function CatalogCarousel({ items, selectedId, onSelect, label, itemLabel = 'item', itemName, accent = '#8fe1d4', children }) {
+  const t = useTranslation();
   const index = Math.max(0, items.findIndex(item => item.id === selectedId));
+  const selected = items[index];
+  const name = selected ? (itemName ? itemName(selected) : t(selected.name)) : '';
   const gesture = useRef(null);
   const viewport = useRef(null);
   const suppressClick = useRef(false);
@@ -73,24 +77,24 @@ export default function CatalogCarousel({ items, selectedId, onSelect, label, it
   const navigation = step => {
     const Icon = step < 0 ? ChevronLeft : ChevronRight;
     return <button type="button" className={`catalog-step ${step < 0 ? 'previous' : 'next'}`} disabled={!items[index + step]}
-      aria-label={`${step < 0 ? 'Previous' : 'Next'} ${itemLabel}`} onClick={() => select(index + step)}>
+      aria-label={step < 0 ? t('Previous {0}', [itemLabel]) : t('Next {0}', [itemLabel])} onClick={() => select(index + step)}>
       <Icon size={22}/>
     </button>;
   };
-  return <section className="catalog-carousel" style={{ '--catalog-accent': accent }} role="region" aria-roledescription="carousel" aria-label={label}>
+  return <section className="catalog-carousel" style={{ '--catalog-accent': accent }} role="region" aria-roledescription={t('carousel')} aria-label={label}>
     <div className="catalog-carousel-shell">
       {navigation(-1)}
-      <div ref={viewport} className="catalog-carousel-viewport" tabIndex={0} aria-label={`Browse ${label.toLowerCase()}`}
+      <div ref={viewport} className="catalog-carousel-viewport" tabIndex={0} aria-label={t("Browse {0}", [label])}
         onKeyDown={handleKeyDown} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
         onPointerCancel={resetDrag} onLostPointerCapture={resetDrag}
         onClickCapture={event => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; } }}>
         <div key={selectedId} className="catalog-current" style={{ '--catalog-direction': direction }} role="group"
-          aria-roledescription="slide" aria-label={`${index + 1} of ${items.length}: ${items[index]?.name || ''}`}>
+          aria-roledescription={t('slide')} aria-label={t("{0} of {1}: {2}", [index + 1, items.length, name])}>
           {children}
         </div>
       </div>
       {navigation(1)}
     </div>
-    <span className="catalog-sr-only" role="status" aria-live="polite" aria-atomic="true">{index + 1} of {items.length}: {items[index]?.name}</span>
+    <span className="catalog-sr-only" role="status" aria-live="polite" aria-atomic="true">{t('{0} of {1}: {2}', [index + 1, items.length, name])}</span>
   </section>;
 }

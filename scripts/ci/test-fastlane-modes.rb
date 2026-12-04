@@ -78,9 +78,11 @@ Dir.mktmpdir('neo-fastlane-test') do |root|
   $lanes[:publish_ios].call
   name,options=$calls.pop
   raise 'Normal publishing behavior changed' unless name==:upload_to_app_store && options[:automatic_release] && options[:submit_for_review]
+  raise 'Localized Apple notes were overridden' if options.key?(:release_notes)
   $lanes[:publish_android].call
   name,options=$calls.pop
   raise 'Normal Play publishing behavior changed' unless name==:upload_to_play_store && options[:track]=='alpha' && options[:release_status]=='completed'
+  raise 'Localized Play metadata was disabled' if options[:skip_upload_metadata]
   staged=identity.merge('mode'=>'publish','track'=>'alpha','stores'=>['ios'],'iosSubmitForReview'=>false)
   File.write("#{root}/ci-output/identity.json",JSON.generate(staged))
   ENV['GITHUB_EVENT_NAME']='push'

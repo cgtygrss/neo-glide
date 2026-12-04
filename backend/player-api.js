@@ -3,6 +3,7 @@ import { ECONOMY_VERSION,initialOnlineSave,protectEconomicSave,spendCredits,appl
 import { validateRequest, enforceRequestBudget,requireUid } from './request-security.js';
 import { RequestError, publicError } from './shared/errors.js';
 import { verifyAppRequest } from './app-check.js';
+import { legalNoticeKey } from './shared/legal-notices.js';
 import { getAppCheck } from 'firebase-admin/app-check';
 import { randomUUID, createHash } from 'node:crypto';
 import { DAY, STATS, accumulateFlightUsage, chargeFlightClock, dayOf, windowFor, createInstance, validateRun, deltaRun, contribute, claim, validateTemplate } from './shared/events.js';
@@ -81,6 +82,10 @@ return async(req,res)=>{
   if(action==='sync') {
    const registry=(await registryDb.doc('configuration/events').get()).data()||{published:[]};
    result=await transact(uid,state=>{
+    if (body.legalAcknowledgement) {
+     state.legalAcknowledgements ??= {};
+     state.legalAcknowledgements[legalNoticeKey()] ??= { ...body.legalAcknowledgement, recordedAt: now, source: 'client-acknowledgement' };
+    }
     state.flightClockStart??=now;
     state.instances=state.instances.filter(i=>now<=i.end+DAY);
     for(const template of registry.published||[]) {

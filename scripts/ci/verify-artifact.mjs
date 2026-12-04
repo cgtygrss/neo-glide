@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { advertisingProcessingReady } from '../../src/privacy/ProcessingPolicy.js';
+import { assertAdInventory } from './ad-inventory.mjs';
 const platform = process.argv[2], file = process.argv[3];
 const identity = JSON.parse(readFileSync('ci-output/identity.json'));
 const config = JSON.parse(readFileSync('ci/release.json'));
 const track=identity.track||config.androidTrack;
+const advertisingReady = advertisingProcessingReady();
+const disabledDryRun = identity.mode === 'dry-run' && !advertisingReady;
 if (platform === 'android') {
   const verified = execFileSync('jarsigner', ['-verify', file], { encoding: 'utf8' });
   assert.match(verified, /jar verified/);
@@ -22,14 +26,14 @@ if (platform === 'android') {
   const names = execFileSync('unzip', ['-Z', '-1', file], { encoding: 'utf8' }).split('\n');
   const scripts = names.filter(name => /^base\/assets\/public\/assets\/[^/]+\.js$/.test(name));
   const units = new Set(scripts.flatMap(name => execFileSync('unzip', ['-p', file, name], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }).match(/ca-app-pub-\d+\/\d+/g) || []));
-  assert.ok(units.size, 'Compiled Android ad inventory is missing');
+  assertAdInventory(units, {
+    platform: 'android',
+    mode: disabledDryRun ? 'disabled' : track === 'production' ? 'live' : 'test',
+    advertisingReady,
+    expectedLive: process.env.VITE_ADMOB_REWARDED_ANDROID,
+  });
   if (track === 'production') {
     assert.ok(manifest.includes(process.env.ANDROID_ADMOB_APP_ID), 'Unexpected native Android AdMob app ID');
-    assert.ok(units.has(process.env.VITE_ADMOB_REWARDED_ANDROID), 'Compiled Android rewarded ad unit is missing');
-    assert.ok([...units].every(unit => !unit.startsWith('ca-app-pub-3940256099942544/')), 'Demo ads in production Android package');
-  } else {
-    assert.ok(units.has('ca-app-pub-3940256099942544/5224354917'), 'Closed test rewarded demo ad unit missing');
-    assert.ok([...units].every(unit => unit.startsWith('ca-app-pub-3940256099942544/')), 'Live ads in closed test Android package');
   }
   const dex = Buffer.concat(names.filter(name => /^base\/dex\/classes\d*\.dex$/.test(name)).map(name => execFileSync('unzip', ['-p', file, name], { maxBuffer: 64 * 1024 * 1024 })));
   assert.ok(dex.includes(Buffer.from('NeoGlideStorePlugin')), 'Native Play purchase bridge missing');
@@ -59,7 +63,7 @@ if (platform === 'android') {
   const entitlements=spawnSync('codesign',['-d','--entitlements',':-',app],{encoding:'utf8'});
   assert.equal(entitlements.status,0);
   assert.match(entitlements.stdout,/<key>com\.apple\.developer\.devicecheck\.appattest-environment<\/key>\s*<string>production<\/string>/,'App Attest entitlement is missing');
-  execFileSync('node', ['scripts/verify-ios-admob.mjs', app, '--ads=live'], { stdio: 'inherit' });
+  execFileSync('node', ['scripts/verify-ios-admob.mjs', app, disabledDryRun ? '--ads=disabled' : '--ads=live'], { stdio: 'inherit' });
 } else throw new Error('Invalid platform');
 const sha256 = createHash('sha256').update(readFileSync(file)).digest('hex');
 writeFileSync(`ci-output/${platform}.json`, JSON.stringify({ ...identity, platform, file, sha256 }, null, 2) + '\n');

@@ -7,7 +7,8 @@ import {
 } from '@capacitor-community/admob';
 import { withAdAudioRecovery } from './AdAudioRecovery.js';
 import { onlineServicesAllowed } from '../privacy/AudiencePolicy.js';
-import { isTestRealm } from '../account/RuntimeRealm.js';
+import { advertisingProcessingReady } from '../privacy/ProcessingPolicy.js';
+import { runtimeRealm } from '../account/RuntimeRealm.js';
 
 const TEST_REWARDED_IDS = { android: 'ca-app-pub-3940256099942544/5224354917', ios: 'ca-app-pub-3940256099942544/1712485313' };
 const PRIVACY_OPTIONS_REQUIRED = 'REQUIRED';
@@ -20,10 +21,11 @@ const configuredRewardedId = () => platform() === 'ios' ? import.meta.env.VITE_A
 
 // Live inventory is intentionally opt-in. `npm run build` always compiles test IDs,
 // even if a local .env.production contains live unit IDs.
-const isLiveNativeInventoryEnabled = () => import.meta.env.MODE === 'release' && import.meta.env.VITE_ADMOB_LIVE_RELEASE === 'true';
+const isLiveNativeInventoryEnabled = () => import.meta.env?.MODE === 'release' && import.meta.env.VITE_ADMOB_LIVE_RELEASE === 'true';
 const isTestAdsEnabled = () => !isLiveNativeInventoryEnabled();
 
-export const isNativeAdMobAvailable = () => onlineServicesAllowed() && !isTestRealm() && Capacitor.isNativePlatform();
+export const isNativeAdMobAvailable = () => onlineServicesAllowed() && advertisingProcessingReady()
+  && runtimeRealm() === 'Production' && Capacitor.isNativePlatform();
 export const isAdPrivacyOptionsRequired = () => privacyOptionsRequired;
 
 export function updatePrivacyState(consent) {
@@ -101,6 +103,7 @@ export async function presentRewardedAd({ adMob, events, show }) {
 }
 
 export function createAdConsentController({ adMob, consentApi, isIOS, getOptions, onState = () => {} }) {
+  let preparation;
   let initialization;
   let privacyRequest;
   let sdkStarted = false;
@@ -110,30 +113,41 @@ export function createAdConsentController({ adMob, consentApi, isIOS, getOptions
     onState(consent);
     return consent;
   };
-  const complete = async consent => {
-    if (consent.canRequestAds && !sdkStarted) {
-      if (isIOS()) {
-        const tracking = await adMob.trackingAuthorizationStatus();
-        if (tracking.status === 'notDetermined') await adMob.requestTrackingAuthorization();
-      }
-      if (!sdkStart) {
-        sdkStart = Promise.resolve().then(() => adMob.initialize(getOptions())).then(() => { sdkStarted = true; })
-          .catch(error => { sdkStart = undefined; throw error; });
-      }
-      await sdkStart;
-    }
-    return { ready: Boolean(consent.canRequestAds) && sdkStarted, privacyOptionsRequired: consent.privacyOptionsRequirementStatus === PRIVACY_OPTIONS_REQUIRED };
-  };
-  function initialize() {
-    if (privacyRequest) return privacyRequest.then(() => initialize());
-    if (initialization) return initialization;
+  function prepare() {
+    if (privacyRequest) return privacyRequest.then(() => prepare());
+    if (preparation) return preparation;
     const request = Promise.resolve().then(async () => {
       let consent = await refresh();
       if (consent.status === AdmobConsentStatus.REQUIRED && consent.isConsentFormAvailable) {
         await consentApi.showConsentForm();
         consent = await refresh();
       }
-      return complete(consent);
+      if (consent.canRequestAds && isIOS()) {
+        try {
+          const tracking = await adMob.trackingAuthorizationStatus();
+          if (tracking.status === 'notDetermined') await adMob.requestTrackingAuthorization();
+        } catch { /* System tracking permission is optional. */ }
+      }
+      return {
+        ready: Boolean(consent.canRequestAds),
+        privacyOptionsRequired: consent.privacyOptionsRequirementStatus === PRIVACY_OPTIONS_REQUIRED,
+      };
+    });
+    preparation = request;
+    void request.then(status => {
+      if (!status.ready && preparation === request) preparation = undefined;
+    }, () => { if (preparation === request) preparation = undefined; });
+    return request;
+  }
+  function initialize() {
+    if (privacyRequest) return privacyRequest.then(() => initialize());
+    if (initialization) return initialization;
+    const request = prepare().then(async status => {
+      if (!status.ready || sdkStarted) return status;
+      sdkStart ??= Promise.resolve().then(() => adMob.initialize(getOptions())).then(() => { sdkStarted = true; })
+        .catch(error => { sdkStart = undefined; throw error; });
+      await sdkStart;
+      return status;
     });
     initialization = request;
     void request.then(status => {
@@ -143,19 +157,23 @@ export function createAdConsentController({ adMob, consentApi, isIOS, getOptions
   }
   function showPrivacyOptions() {
     if (privacyRequest) return privacyRequest;
-    const previous = initialization;
+    const previous = initialization || preparation;
     privacyRequest = Promise.resolve().then(async () => {
       await previous?.catch(() => undefined);
       const consent = await refresh();
       if (consent.privacyOptionsRequirementStatus === PRIVACY_OPTIONS_REQUIRED) await consentApi.showPrivacyOptionsForm();
-      const status = await complete(await refresh());
-      initialization = status.ready ? Promise.resolve(status) : undefined;
-      return status;
-    }).catch(error => { initialization = undefined; throw error; })
+      const updatedConsent = await refresh();
+      preparation = undefined;
+      initialization = undefined;
+      return {
+        ready: Boolean(updatedConsent.canRequestAds),
+        privacyOptionsRequired: updatedConsent.privacyOptionsRequirementStatus === PRIVACY_OPTIONS_REQUIRED,
+      };
+    }).catch(error => { preparation = initialization = undefined; throw error; })
       .finally(() => { privacyRequest = undefined; });
     return privacyRequest;
   }
-  return { initialize, showPrivacyOptions };
+  return { prepare, initialize, showPrivacyOptions };
 }
 
 // The iOS AdMob plugin wires its consent form presenter only in initialize(),
@@ -174,6 +192,11 @@ const consentController = createAdConsentController({
 export async function initializeAdMob() {
   if (!isNativeAdMobAvailable()) return { ready: false, reason: 'web', privacyOptionsRequired: false };
   return { ...await consentController.initialize(), testMode: isTestAdsEnabled() };
+}
+
+export async function prepareAdPrivacy() {
+  if (!isNativeAdMobAvailable()) return { ready: false, privacyOptionsRequired: false };
+  return consentController.prepare();
 }
 
 async function showConfiguredRewardedAd({ prepare, show, adId, events, ssv }) {

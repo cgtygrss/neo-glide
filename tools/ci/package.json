@@ -10,6 +10,7 @@
     "picomatch": "file:../../vendor/picomatch"
   },
   "overrides": {
+    "tar": "8.1.2",
     "picomatch": "$picomatch"
   }
 }

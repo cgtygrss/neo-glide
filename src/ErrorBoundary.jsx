@@ -1,4 +1,5 @@
 import React from 'react';
+import { translator } from './i18n/locale.js';
 
 export class ErrorBoundary extends React.Component {
     constructor(props) {
@@ -19,7 +20,7 @@ export class ErrorBoundary extends React.Component {
         if (this.state.hasError) {
             return (
                 <div style={{ padding: '20px', color: 'red', backgroundColor: 'white', zIndex: 9999, position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}>
-                    <h1>Something went wrong.</h1>
+                    <h1>{translator()('Something went wrong.')}</h1>
                     <details style={{ whiteSpace: 'pre-wrap' }}>
                         {this.state.error && this.state.error.toString()}
                         <br />

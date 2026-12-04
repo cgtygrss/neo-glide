@@ -63,6 +63,6 @@ export function garageCreditPack(products, now = Date.now()) {
   return dailyPicks(products.filter(product => product.type === 'consumable' && product.credits > 0), 1, now)[0];
 }
 
-export const offerDeadline = timestamp => new Intl.DateTimeFormat(undefined, {
+export const offerDeadline = (timestamp, language) => new Intl.DateTimeFormat(language, {
   month:'short', day:'numeric', hour:'numeric', minute:'2-digit',
 }).format(new Date(timestamp));

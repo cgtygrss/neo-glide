@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { configureRuntimeRealm } from '../src/account/RuntimeRealm.js';
-import { AUDIENCE_KEY } from '../src/privacy/AudiencePolicy.js';
+import { verifiedProcessingFixture, seedLegalAcknowledgement } from './helpers/PrivacyFixture.js';
+verifiedProcessingFixture();
+const { AUDIENCE_KEY } = await import('../src/privacy/AudiencePolicy.js');
 
 // Real account coordination, with any unexpected identity/network call recorded.
 const firebaseUrl = new URL('../src/account/FirebaseClient.js', import.meta.url).href;
@@ -17,6 +19,7 @@ function fixture(group) {
   const values = new Map([['neo_glide_profile:existing', '{"data":{"saved":"retained"}}']]);
   if (group) values.set(AUDIENCE_KEY, JSON.stringify({ version: 1, group }));
   globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key) };
+  if (group === 'adult') seedLegalAcknowledgement();
   globalThis.window = new EventTarget();
   globalThis.startupCalls = [];
   return values;

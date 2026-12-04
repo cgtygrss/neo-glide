@@ -1,9 +1,11 @@
+import { useTranslation } from '../i18n/useTranslation.js';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
 import './PurchaseConfirmation.css';
 
 export default function PurchaseConfirmation({ title, message, onClose }) {
+  const t = useTranslation();
   const dialogRef = useRef(null);
   const nativeDialog = typeof window.HTMLDialogElement?.prototype.showModal === 'function';
 
@@ -52,11 +54,11 @@ export default function PurchaseConfirmation({ title, message, onClose }) {
     role="dialog" aria-modal="true" aria-labelledby="purchase-confirmation-title" aria-describedby="purchase-confirmation-message"
     onClose={event => { if (!event.currentTarget.open) onClose(); }} onKeyDown={handleKeyDown}>
     <div className="purchase-confirmation-card">
-      <button type="button" className="purchase-confirmation-close" onClick={onClose} aria-label="Close purchase confirmation"><X size={20}/></button>
+      <button type="button" className="purchase-confirmation-close" onClick={onClose} aria-label={t("Close purchase confirmation")}><X size={20}/></button>
       <span className="purchase-confirmation-icon" aria-hidden="true"><Check size={30}/></span>
-      <h2 id="purchase-confirmation-title">{title}</h2>
-      <p id="purchase-confirmation-message">{message}</p>
-      <button type="button" className="arcade-button primary purchase-confirmation-continue" onClick={onClose}>Continue</button>
+      <h2 id="purchase-confirmation-title">{t(title)}</h2>
+      <p id="purchase-confirmation-message">{t(message)}</p>
+      <button type="button" className="arcade-button primary purchase-confirmation-continue" onClick={onClose}>{t("Continue")}</button>
     </div>
   </dialog>, document.body);
 }

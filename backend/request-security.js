@@ -1,7 +1,8 @@
 import { RequestError } from './shared/errors.js';
+import { validLegalAcknowledgement } from './shared/legal-notices.js';
 
 const fields = {
-  sync: [], save: ['data', 'revision', 'operationId'], resolve: ['data', 'revision', 'operationId'], join: [],
+  sync: ['legalAcknowledgement'], save: ['data', 'revision', 'operationId'], resolve: ['data', 'revision', 'operationId'], join: [],
   flight: ['runId', 'owner', 'lease', 'instances', 'seconds', 'distance', 'coins', 'capsules', 'bosses','eliteBosses'],
   claim: ['instanceId', 'index'], adIntent: ['instanceId', 'index', 'kind'], adStatus: ['id'], cancelAd: ['id'],
   purchase: ['platform', 'productId', 'transactionId', 'verified', 'signedTransaction', 'purchaseToken', 'restore'],
@@ -31,6 +32,7 @@ export function validateRequest(req) {
   if (Object.keys(body).some(key => !allowed.has(key))) throw new RequestError('Unsupported request field.');
   if (body.version !== undefined && !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(body.version)) throw new RequestError('Invalid client version.');
   if(body.economyProtocol!==undefined&&body.economyProtocol!==1)throw new RequestError('Update the app to use online progress.',426,'economy-update-required');
+  if (body.legalAcknowledgement !== undefined && !validLegalAcknowledgement(body.legalAcknowledgement)) throw new RequestError('Review the current service terms and privacy notices.', 400, 'invalid-legal-acknowledgement');
   if(action==='spend'&&(!['ship','weapon','upgrade','cosmetic','stage'].includes(body.kind)||!id(body.id)||!id(body.operationId)||!Number.isSafeInteger(body.expectedPrice)||body.expectedPrice<0))throw new RequestError('Invalid credit purchase.');
   if(action==='careerClaim'&&!id(body.id))throw new RequestError('Invalid career mission.');
   if (['save', 'resolve'].includes(action) && (!record(body.data) || !revision(body.revision))) throw new RequestError('Invalid save revision.');

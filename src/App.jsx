@@ -1,4 +1,5 @@
-import { isTestRealm } from './account/RuntimeRealm.js';
+import { formatGameNumber, localizedError, translator } from './i18n/locale.js';
+import { useTranslation } from './i18n/useTranslation.js';
 import { onlineEconomyEnabled } from './account/OnlineEconomyMode.js';
 import { spendOnline,claimCareerOnline } from './services/OnlineEconomy.js';
 import { STAGES } from './game/StageCatalog.js';
@@ -29,6 +30,7 @@ import Career from './components/Career';
 import { Home, Play } from 'lucide-react';
 import HomeScreen from './components/HomeScreen';
 import LegalPanel from './privacy/LegalPanel.jsx';
+import PrivacyChoicesPanel from './privacy/PrivacyChoicesPanel.jsx';
 import { onlineServicesAllowed } from './privacy/AudiencePolicy.js';
 import RunResults from './components/RunResults';
 import AudioControls from './components/AudioControls';
@@ -44,7 +46,7 @@ import { prepareLaunch, advanceFlightStart, takeFlightControl, prepareFlightRead
 import { getPurchases, initializeMonetization, purchaseProduct, restorePurchases, refreshStorePurchases, subscribeStore, showRewardedAd, trackMonetizationEvent } from './services/MonetizationService';
 import { subscribeAdAudio, recoverAdAudioOnForeground } from './services/AdAudioRecovery';
 import { claimMission, loadProfile, recordRun, updatePilotName } from './services/ProgressionService';
-import { isAdPrivacyOptionsRequired, showAdPrivacyOptions } from './services/AdMobService';
+import { isAdPrivacyOptionsRequired, isNativeAdMobAvailable, showAdPrivacyOptions } from './services/AdMobService';
 import './NavigationMotion.css';
 import './components/ResponsiveFlight.css';
 import { transformationProtected, absorbTransformationHit, transformationHitbox, advanceTransformation, advanceTransformationCapsule, resetTransformations, resizeTransformation, transformationPrimary, transformationSecondary, transformationHud } from './game/Transformations';
@@ -65,6 +67,7 @@ const safeCosmeticOwnership = () => {
 };
 
 export default function App({ startupComplete = true }) {
+  const t = useTranslation();
   const [gameState, setGameState] = useState('MENU'); // MENU, TUTORIAL, COUNTDOWN, PLAYING, GAMEOVER, SHOP
   const [legalDocument, setLegalDocument] = useState('privacy');
   // Results still own this flight and its optional rewards. Defer a late initial
@@ -618,8 +621,8 @@ export default function App({ startupComplete = true }) {
     for (const event of events) {
       soundRef.current?.playExplosion();
       rendererRef.current?.emitBurst(event.x, event.y, event.enemy.isEliteBoss ? event.enemy.color : '#ff627d', event.enemy.isEliteBoss ? 42 : 20, 260);
-      game.floatingTexts.push({ x: event.x, y: event.y, text: event.enemy.isEliteBoss ? 'BOSS DEFEATED!' : event.enemy.isBossDrone ? 'DRONE DOWN' : 'ENEMY DEFEATED', color: '#ffcf9a', life: 1.2 });
-      if (event.reward) game.floatingTexts.push({ x: event.x, y: event.y + 24, text: `+${event.reward.toLocaleString()} credits`, color: '#ffd369', life: 1.2 });
+      game.floatingTexts.push({ x: event.x, y: event.y, text: translator()(event.enemy.isEliteBoss ? 'BOSS DEFEATED!' : event.enemy.isBossDrone ? 'DRONE DOWN' : 'ENEMY DEFEATED'), color: '#ffcf9a', life: 1.2 });
+      if (event.reward) game.floatingTexts.push({ x: event.x, y: event.y + 24, text: translator()('+{0} credits', [formatGameNumber(event.reward)]), color: '#ffd369', life: 1.2 });
     }
   }, []);
 
@@ -646,7 +649,7 @@ export default function App({ startupComplete = true }) {
           game.floatingTexts.push({
             x: p.x,
             y: p.y,
-            text: 'SMASH!',
+            text: translator()('SMASH!'),
             color: '#00ff00',
             life: 1.0
           });
@@ -713,7 +716,7 @@ export default function App({ startupComplete = true }) {
         game.floatingTexts.push({
           x: col.x,
           y: col.y,
-          text: `+${amount.toLocaleString()}`,
+          text: `+${formatGameNumber(amount)}`,
           color: '#ffd369',
           life: 1.0
         });
@@ -733,7 +736,7 @@ export default function App({ startupComplete = true }) {
         game.floatingTexts.push({
           x: fuel.x,
           y: fuel.y,
-          text: 'FUEL FULL',
+          text: translator()('FUEL FULL'),
           color: fuel.color,
           life: 1.0
         });
@@ -799,7 +802,7 @@ export default function App({ startupComplete = true }) {
         game.floatingTexts.push({
           x: powerUp.x,
           y: powerUp.y,
-          text: `+ ${powerUp.getName()} !`,
+          text: `+ ${translator()(powerUp.getName())} !`,
           color: powerUp.color,
           life: 1.5
         });
@@ -927,7 +930,7 @@ export default function App({ startupComplete = true }) {
       if (event.name === 'boss_started') soundRef.current?.playBossCue(event.data.boss, 'arrival');
       if (event.name === 'boss_ended') {
         setBossView(null);
-        game.floatingTexts.push({ x: viewportRef.current.width * .5, y: 120, text: event.data.outcome === 'defeated' ? 'SECTOR CLEAR' : 'BOSS RETREATED', color: '#b8e8d7', life: 2 });
+        game.floatingTexts.push({ x: viewportRef.current.width * .5, y: 120, text: translator()(event.data.outcome === 'defeated' ? 'SECTOR CLEAR' : 'BOSS RETREATED'), color: '#b8e8d7', life: 2 });
       }
     }
     if (!encounterRestrictsSpawns(game)) advanceHazardSpawns(game, deltaTime, viewportRef.current.width, viewportRef.current.height);
@@ -1062,7 +1065,7 @@ export default function App({ startupComplete = true }) {
           game.floatingTexts.push({
             x: obs.x,
             y: obs.y,
-            text: 'BLAZED!',
+            text: translator()('BLAZED!'),
             color: '#ff00ff',
             life: 0.5
           });
@@ -1242,7 +1245,7 @@ export default function App({ startupComplete = true }) {
       try {
         await spendOnline(type,id,cost);
         if(type==='ship')setEquippedShip(id);else if(type==='weapon')setEquippedWeapon(id);else if(type==='cosmetic')setEquippedCosmetic(id);
-      }catch(error){setPurchaseMessage(error.message||'Could not complete this purchase.');}
+      }catch(error){setPurchaseMessage(localizedError(error, 'Could not complete this purchase.'));}
       return;
     }
     if (type === 'cosmetic') {
@@ -1254,7 +1257,7 @@ export default function App({ startupComplete = true }) {
         setOwnedCosmetics(safeCosmeticOwnership());
         setEquippedCosmetic(id);
       } catch (error) {
-        setPurchaseMessage(error.message || 'Could not unlock this cosmetic.');
+        setPurchaseMessage(localizedError(error, 'Could not unlock this cosmetic.'));
       }
       return;
     }
@@ -1348,7 +1351,7 @@ export default function App({ startupComplete = true }) {
       setPurchaseMessage('');
       setPurchaseConfirmation(PURCHASE_COMPLETE_NOTICE);
     } catch (error) {
-      setPurchaseMessage(error.message || 'Purchase failed. Please try again.');
+      setPurchaseMessage(localizedError(error, 'Purchase failed. Please try again.'));
     } finally {
       setBusyProduct(null);
     }
@@ -1367,7 +1370,7 @@ export default function App({ startupComplete = true }) {
       }
       setPurchaseConfirmation({ title: 'Purchases restored', message: 'Your purchases are ready to use.' });
     } catch (error) {
-      setPurchaseMessage(error.message || 'Could not restore purchases.');
+      setPurchaseMessage(localizedError(error, 'Could not restore purchases.'));
     } finally {
       setBusyProduct(null);
     }
@@ -1397,7 +1400,7 @@ export default function App({ startupComplete = true }) {
         setRewardMessage('Ad closed before the reward. You can try again.');
       }
     } catch (error) {
-      if (isCurrent()) setRewardMessage(error.message || 'Rewarded ad is unavailable. Please try again.');
+      if (isCurrent()) setRewardMessage(localizedError(error, 'Rewarded ad is unavailable. Please try again.'));
     } finally {
       if (rewardOperationRef.current === request) {
         rewardOperationRef.current = null;
@@ -1425,11 +1428,11 @@ export default function App({ startupComplete = true }) {
           setCurrency(value => value + bonus);
           setEarningsBonus(bonus);
           setEarningsBonusClaimed(true);
-          setRewardMessage(`Bonus added: +${bonus.toLocaleString()} credits.`);
+          setRewardMessage(t('Bonus added: +{0} credits.', [formatGameNumber(bonus)]));
         }
       } else setRewardMessage('Ad closed before the reward. Your flight credits are safe; you can try again.');
     } catch (error) {
-      if (isCurrent()) setRewardMessage(error.message || 'Rewarded ad is unavailable. Please try again.');
+      if (isCurrent()) setRewardMessage(localizedError(error, 'Rewarded ad is unavailable. Please try again.'));
     } finally {
       if (rewardOperationRef.current === request) {
         rewardOperationRef.current = null;
@@ -1445,9 +1448,9 @@ export default function App({ startupComplete = true }) {
     try {
       const result = await showAdPrivacyOptions();
       setAdPrivacyAvailable(result.required);
-      if (!result.required) setAdPrivacyMessage('Privacy choices are not currently required.');
-    } catch (error) {
-      setAdPrivacyMessage(error.message || 'Could not open privacy choices. Please try again.');
+      if (!result.required) setAdPrivacyMessage(t("No regional privacy form is currently available."));
+    } catch {
+      setAdPrivacyMessage(t("Could not open privacy choices. Please try again."));
     } finally {
       setAdPrivacyBusy(false);
     }
@@ -1455,7 +1458,7 @@ export default function App({ startupComplete = true }) {
 
   const handleClaimMission = async (missionId) => {
     if(onlineEconomyEnabled()){
-      try{await claimCareerOnline(missionId);}catch(error){setPurchaseMessage(error.message||'Could not claim this reward.');}return;
+      try{await claimCareerOnline(missionId);}catch(error){setPurchaseMessage(localizedError(error, 'Could not claim this reward.'));}return;
     }
     const result = claimMission(profileRef.current, missionId);
     if (!result) return;
@@ -1481,7 +1484,7 @@ export default function App({ startupComplete = true }) {
   return (
     <div className="game-shell">
       <div ref={flightStageRef} className="flight-stage">
-      <canvas ref={canvasRef} className="game-canvas" aria-label="Flight playfield — hold to boost" onPointerDown={handleInputStart} onPointerUp={handleInputEnd} onPointerCancel={handleInputEnd} onLostPointerCapture={handleInputEnd}/>
+      <canvas ref={canvasRef} className="game-canvas" aria-label={t("Flight playfield — hold to boost")} onPointerDown={handleInputStart} onPointerUp={handleInputEnd} onPointerCancel={handleInputEnd} onLostPointerCapture={handleInputEnd}/>
       {['PLAYING', 'COUNTDOWN', 'PAUSED'].includes(gameState) && (
         <HUD distance={distance} currency={sessionCurrency} energy={energy} ammo={ammo} maxAmmo={maxAmmo}
           activePowerUps={activePowerUps} health={health} maxHealth={maxHealth} combo={combo} transformation={transformationView}
@@ -1491,9 +1494,9 @@ export default function App({ startupComplete = true }) {
       {['PLAYING', 'COUNTDOWN', 'PAUSED'].includes(gameState) && <BossStatus boss={bossView} transformed={Boolean(transformationView)} />}
       {gameState === 'PLAYING' && ['LAUNCH', 'READY'].includes(flightPhase) && (
         <div className={`launch-caption ${flightPhase === 'READY' ? 'launch-ready' : ''}`} role="status" aria-live="polite">
-          <span className="eyebrow">{transformationView ? 'VEHICLE READY' : flightPhase === 'LAUNCH' ? 'HANGAR 01 / DEPARTURE' : 'ALL SYSTEMS READY'}</span>
-          <strong>{transformationView ? transformationView.name : flightPhase === 'LAUNCH' ? 'Let’s glide.' : 'You’re the pilot.'}</strong>
-          <span>{transformationView ? `Tap ${transformationView.primary} or SPACE to continue.` : flightPhase === 'LAUNCH' ? 'Engines on. Adventure ahead.' : 'Hold BOOST or SPACE to take off.'}</span>
+          <span className="eyebrow">{transformationView ? t("VEHICLE READY") : flightPhase === 'LAUNCH' ? t("HANGAR 01 / DEPARTURE") : t("ALL SYSTEMS READY")}</span>
+          <strong>{transformationView ? transformationView.name : flightPhase === 'LAUNCH' ? t("Let’s glide.") : t("You’re the pilot.")}</strong>
+          <span>{transformationView ? t("Tap {0} or SPACE to continue.", [t(transformationView.primary)]) : flightPhase === 'LAUNCH' ? t("Engines on. Adventure ahead.") : t("Hold BOOST or SPACE to take off.")}</span>
         </div>
       )}
 
@@ -1507,7 +1510,7 @@ export default function App({ startupComplete = true }) {
       )}
 
       </div>
-      {gameState === 'PAUSED' && <section className="screen-overlay pause-overlay" aria-label="Flight paused"><div className="pause-board"><span className="eyebrow">TAKE A BREATHER</span><h2>Flight paused</h2><p>Adjust your sound, then keep flying.</p><div className="pause-audio" role="group" aria-label="Flight audio preferences"><AudioControls preferences={audioPreferences} onChange={(key, value) => setAudioPreferences(current => ({ ...current, [key]: value }))}/></div><div className="pause-actions"><button className="arcade-button primary" onClick={resumeGame}><Play size={22} fill="currentColor"/>Keep flying</button><button className="arcade-button secondary" onClick={() => { handleGameOver(); leaveRun('MENU'); }}><Home size={20}/>Back to home</button></div></div></section>}
+      {gameState === 'PAUSED' && <section className="screen-overlay pause-overlay" aria-label={t("Flight paused")}><div className="pause-board"><span className="eyebrow">{t("TAKE A BREATHER")}</span><h2>{t("Flight paused")}</h2><p>{t("Adjust your sound, then keep flying.")}</p><div className="pause-audio" role="group" aria-label={t("Flight audio preferences")}><AudioControls preferences={audioPreferences} onChange={(key, value) => setAudioPreferences(current => ({ ...current, [key]: value }))}/></div><div className="pause-actions"><button className="arcade-button primary" onClick={resumeGame}><Play size={22} fill="currentColor"/>{t("Keep flying")}</button><button className="arcade-button secondary" onClick={() => { handleGameOver(); leaveRun('MENU'); }}><Home size={20}/>{t("Back to home")}</button></div></div></section>}
 
 
       {gameState === 'EVENTS' && <Events ownedCosmetics={ownedCosmetics} onEquip={id => setEquippedCosmetic(id)} onClose={() => setGameState('MENU')} onAccount={() => setGameState('ACCOUNT')}/>}
@@ -1518,13 +1521,13 @@ export default function App({ startupComplete = true }) {
         adPrivacyMessage={adPrivacyMessage} onPrivacy={handleAdPrivacyChoices}
         onLegal={document => { setLegalDocument(document); setGameState('LEGAL'); }}/>}
 
-      {gameState === 'LEGAL' && <LegalPanel document={legalDocument} onClose={() => setGameState('MENU')}/>}
+      {gameState === 'LEGAL' && (legalDocument === 'choices' ? <PrivacyChoicesPanel onClose={() => setGameState('MENU')}/> : <LegalPanel document={legalDocument} onClose={() => setGameState('MENU')}/>)}
 
       {gameState === 'GAMEOVER' && <RunResults onEvents={() => leaveRun('EVENTS')} eventProgress={gameRef.current.eventFlight?.instances?.length ? gameRef.current.eventFlight : null} distance={distance} bestDistance={profile.bestDistance} isNewBest={newBest}
         coins={sessionCurrency} distanceBonus={distanceBonus} xp={lastRunXp} onRetry={() => startGame()} onHome={() => leaveRun('MENU')}
-        onGarage={() => leaveRun('SHOP')} onContinue={onlineServicesAllowed() && !isTestRealm() ? handleRewardContinue : null} continueUsed={continueUsed}
+        onGarage={() => leaveRun('SHOP')} onContinue={isNativeAdMobAvailable() ? handleRewardContinue : null} continueUsed={continueUsed}
         rewardBusy={rewardBusy} rewardAction={rewardAction} rewardMessage={rewardMessage}
-        onBoostEarnings={onlineServicesAllowed() && !isTestRealm() ? handleBoostEarnings : null} earningsBonus={earningsBonus} earningsBonusClaimed={earningsBonusClaimed}
+        onBoostEarnings={isNativeAdMobAvailable() ? handleBoostEarnings : null} earningsBonus={earningsBonus} earningsBonusClaimed={earningsBonusClaimed}
         levelBonus={levelBonus} wallet={currency} nextShip={SHIPS.find(model => !ownedShips.includes(model.id))}
         fleetComplete={SHIPS.every(model => ownedShips.includes(model.id))}/>}
 
@@ -1566,8 +1569,8 @@ export default function App({ startupComplete = true }) {
       {gameState === 'UPDATE_REQUIRED' && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/90 p-6 text-center">
           <div className="max-w-md rounded-2xl border border-cyan-400/50 bg-gray-950 p-8 shadow-[0_0_40px_rgba(34,211,238,0.25)]">
-            <h2 className="text-3xl font-black text-cyan-300">UPDATE REQUIRED</h2>
-            <p className="mt-4 text-gray-300">A new Neo Glide version is required to continue.</p>
+            <h2 className="text-3xl font-black text-cyan-300">{t("UPDATE REQUIRED")}</h2>
+            <p className="mt-4 text-gray-300">{t("A new Neo Glide version is required to continue.")}</p>
             <button
               onClick={() => {
                 const url = /android/i.test(navigator.userAgent) ? window.storeUrls?.android : window.storeUrls?.ios;
@@ -1575,7 +1578,7 @@ export default function App({ startupComplete = true }) {
               }}
               className="mt-6 w-full rounded-lg bg-cyan-400 px-5 py-4 font-black text-black"
             >
-              OPEN STORE
+              {t("OPEN STORE")}
             </button>
           </div>
         </div>

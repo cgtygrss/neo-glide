@@ -22,6 +22,7 @@
 		964C752F52C50D0DA03BAA47 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 731B48938E1E52E711F45173 /* GoogleSignIn */; };
 		A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */; };
 		D3595F6B764F0A8C5C5B394C /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 3BE456120FCEF94971434A0D /* FirebaseAppCheck */; };
+		E6721A801D2C000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = E6721A801D2C000000000002 /* InfoPlist.strings */; };
 		F097BF542ED0000000000001 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F097BF542ED0000000000002 /* SceneDelegate.swift */; };
 /* End PBXBuildFile section */
 
@@ -41,6 +42,10 @@
 		B6A561C7CC2BB430A4574808 /* GoogleService-Info.plist */ = {isa = PBXFileReference; explicitFileType = text.plist; lastKnownFileType = text.plist; name = "GoogleService-Info.plist"; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		F097BF542ED0000000000002 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		FC68EB0AF532CFC21C3344DD /* Pods-App.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.debug.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.debug.xcconfig"; sourceTree = "<group>"; };
+		E6721A801D2C000000000003 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		E6721A801D2C000000000004 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		E6721A801D2C000000000005 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		E6721A801D2C000000000006 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -96,6 +101,7 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				E6721A801D2C000000000002 /* InfoPlist.strings */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 				B6A561C7CC2BB430A4574808 /* GoogleService-Info.plist */,
@@ -165,6 +171,10 @@
 			knownRegions = (
 				en,
 				Base,
+				de,
+				fr,
+				ja,
+				tr,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -193,6 +203,7 @@
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				3B17AFCD7108C4F8D5396ECB /* GoogleService-Info.plist in Resources */,
 				33894972445A547C53525D94 /* PrivacyInfo.xcprivacy in Resources */,
+				E6721A801D2C000000000001 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -262,6 +273,17 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
+		E6721A801D2C000000000002 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				E6721A801D2C000000000003 /* de */,
+				E6721A801D2C000000000004 /* fr */,
+				E6721A801D2C000000000005 /* ja */,
+				E6721A801D2C000000000006 /* tr */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
 			isa = PBXVariantGroup;
 			children = (

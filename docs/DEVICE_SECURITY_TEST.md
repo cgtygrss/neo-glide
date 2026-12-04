@@ -15,6 +15,13 @@ Console after a Fastlane parameter error; the workflow's failure is retained.
 
 ## Controlled distribution
 
+**Additional gate, 29 November 2026:** the processing/transfer review in
+`backend/shared/privacy-release.json` is pending. A real-device/internal upload or
+Sandbox deployment is blocked until that review is verified. Software-only
+fixtures do not authorize sending tester data to unreviewed providers. Signed dry
+runs and local family/emulator checks remain available. The steps below apply
+after that gate is completed; they do not override it. See [CI/CD](CI_CD.md).
+
 `AUTO_PUBLISH_ENABLED=false` pauses public publishing during this validation.
 After required checks, merge Dev → main without bypassing protection. The push
 creates a signed dry run. Then manually run **Release** on main with

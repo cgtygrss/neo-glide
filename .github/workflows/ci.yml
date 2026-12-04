@@ -40,7 +40,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: npm ci && npm ci --prefix backend && npm ci --prefix tools/ci
+      - run: node scripts/ci/verify-install-policy.mjs && npm ci --ignore-scripts && npm ci --ignore-scripts --prefix backend && npm ci --ignore-scripts --prefix tools/ci && node scripts/ci/prepare-native-tools.mjs
       - name: Verify vendored dependency backport and upstream advisory coverage
         run: npm run verify:dependencies
       - name: Block known high-severity dependency advisories
@@ -70,7 +70,7 @@ jobs:
           packages: platform-tools
           accept-android-sdk-licenses: false
       - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
-      - run: npm ci && npm run version:sync && npm run build && npx --no-install cap sync android
+      - run: node scripts/ci/verify-install-policy.mjs && npm ci --ignore-scripts && npm run version:sync && npm run build && npx --no-install cap sync android
       - name: Native tests, lint and unsigned release compilation
         working-directory: android
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
@@ -99,7 +99,7 @@ jobs:
           bundler-cache: true
       - name: Verify Fastlane test/public distribution boundaries
         run: bundle exec ruby scripts/ci/test-fastlane-modes.rb
-      - run: npm ci && npm run version:sync && npm run build && bundle exec npx --no-install cap sync ios
+      - run: node scripts/ci/verify-install-policy.mjs && npm ci --ignore-scripts && npm run version:sync && npm run build && bundle exec npx --no-install cap sync ios
       - name: Compile native Release for simulator
         run: >-
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release
@@ -107,7 +107,7 @@ jobs:
           -onlyUsePackageVersionsFromResolvedFile -disableAutomaticPackageResolution
           -derivedDataPath ci-output/simulator build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
           CODE_SIGN_IDENTITY= PROVISIONING_PROFILE_SPECIFIER= ARCHS=arm64 ONLY_ACTIVE_ARCH=YES
-      - run: node scripts/verify-ios-admob.mjs ci-output/simulator/Build/Products/Release-iphonesimulator/App.app --ads=test
+      - run: node scripts/verify-ios-admob.mjs ci-output/simulator/Build/Products/Release-iphonesimulator/App.app --ads=policy-test
       - run: bash scripts/ci/ios-smoke.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

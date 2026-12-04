@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AUDIENCE_KEY, readAudience, chooseAudience, onlineServicesAllowed, requireAdultServices } from '../src/privacy/AudiencePolicy.js';
+import { verifiedProcessingFixture, seedLegalAcknowledgement } from './helpers/PrivacyFixture.js';
+verifiedProcessingFixture();
+const { AUDIENCE_KEY, readAudience, chooseAudience, onlineServicesAllowed, requireAdultServices } = await import('../src/privacy/AudiencePolicy.js');
 
 function storage(raw) {
   const values = new Map(raw ? [[AUDIENCE_KEY, raw]] : []);
@@ -14,9 +16,11 @@ test('unknown, corrupt, unavailable and younger age choices cannot enable online
   }
   assert.equal(readAudience({ getItem() { throw new Error('blocked'); } }), null);
 });
-test('only an explicitly saved adult band enables online services; no birthday is collected', () => {
+test('adult age alone cannot enable online services; current terms/notices are also required', () => {
   globalThis.localStorage = storage();
   chooseAudience('adult');
+  assert.equal(onlineServicesAllowed(), false);
+  seedLegalAcknowledgement();
   assert.equal(onlineServicesAllowed(), true);
   assert.deepEqual(JSON.parse(localStorage.getItem(AUDIENCE_KEY)), { version: 1, group: 'adult' });
 });

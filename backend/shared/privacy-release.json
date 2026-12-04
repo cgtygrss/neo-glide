@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "controller": {
+    "name": "Çağatay Gürses",
+    "email": "cgty5960@gmail.com"
+  },
+  "documents": {
+    "gameTerms": "2026-11-30",
+    "terms": "2026-11-29",
+    "privacy": "2026-11-29",
+    "kvkk": "2026-11-29",
+    "advertising": "2026-11-29"
+  },
+  "onlineProcessing": {
+    "status": "pending",
+    "reviewedOn": null,
+    "evidenceReference": null
+  },
+  "advertisingProcessing": {
+    "status": "pending",
+    "reviewedOn": null,
+    "evidenceReference": null,
+    "consentConfigurationReference": null
+  }
+}

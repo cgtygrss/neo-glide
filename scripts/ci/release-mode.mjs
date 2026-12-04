@@ -1,5 +1,6 @@
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { assertLegalReadiness } from './legal-readiness.mjs';
 
 export function releaseMode(env) {
   if (env.DEVICE_TEST === 'true') {
@@ -20,5 +21,6 @@ export function sandboxFunctionTargets() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const mode=releaseMode(process.env);
+  assertLegalReadiness(mode);
   appendFileSync(process.env.GITHUB_OUTPUT, `mode=${mode}\ndry_run=${mode==='dry-run'}\n`);
 }

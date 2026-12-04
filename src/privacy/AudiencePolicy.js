@@ -1,5 +1,7 @@
 export const AUDIENCE_KEY = 'neo_glide_audience_v1';
 import { localPlaySelection } from '../account/LocalPlayMode.js';
+import { hasCurrentLegalAcknowledgement } from './LegalPreferences.js';
+import { onlineProcessingReady } from './ProcessingPolicy.js';
 const AGE_GROUPS = ['under13', '13to17', 'adult'];
 
 export function readAudience(storage) {
@@ -11,7 +13,13 @@ export function readAudience(storage) {
 }
 
 // Missing, unreadable or unrecognized preferences always use local family play.
-export const onlineServicesAllowed = () => readAudience() === 'adult'&&!localPlaySelection();
+export const onlineServicesAllowed = () => readAudience() === 'adult' && onlineProcessingReady()
+  && hasCurrentLegalAcknowledgement() && !localPlaySelection();
+// Rights requests must never require agreement to new game/service terms.
+export const privacyRightsAccessAllowed = () => readAudience() === 'adult' && onlineProcessingReady();
+export function requirePrivacyRightsAccess() {
+  if (!privacyRightsAccessAllowed()) throw new Error('Use Settings → Account deletion or KVKK notice to contact support without accepting service terms.');
+}
 export function requireAdultServices() {
   if (!onlineServicesAllowed()) throw new Error('Online services, ads and purchases are unavailable in family play.');
 }

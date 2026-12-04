@@ -2,12 +2,18 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { advertisingProcessingReady } from '../src/privacy/ProcessingPolicy.js';
+import { assertAdInventory } from './ci/ad-inventory.mjs';
 
 // Inspect the compiled app, not just Pod installation or capacitor.config.json.
-// Usage: node scripts/verify-ios-admob.mjs /absolute/path/to/App.app [--ads=test|live]
+// policy-test follows the source policy for simulator checks. Explicit test/live
+// still require their corresponding units. A dry run may request disabled only.
 const app = process.argv[2];
 const adsMode = process.argv[3];
-assert.ok(!adsMode || ['--ads=test', '--ads=live'].includes(adsMode), 'Use --ads=test or --ads=live.');
+assert.ok(!adsMode || ['--ads=test', '--ads=live', '--ads=disabled', '--ads=policy-test'].includes(adsMode), 'Unknown ad inventory mode.');
+const advertisingReady = advertisingProcessingReady();
+const inventoryMode = adsMode === '--ads=policy-test'
+  ? (advertisingReady ? 'test' : 'disabled') : adsMode?.slice(6);
 assert.ok(app?.endsWith('.app'), 'Pass the compiled App.app directory.');
 const directory = resolve(app);
 const plist = JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', join(directory, 'Info.plist')], { encoding: 'utf8' }));
@@ -26,15 +32,10 @@ if (adsMode) {
   const assets = join(directory, 'public', 'assets');
   const scripts = readdirSync(assets).filter(file => file.endsWith('.js'));
   const units = new Set(scripts.flatMap(file => readFileSync(join(assets, file), 'utf8').match(/ca-app-pub-\d+\/\d+/g) || []));
-  assert.ok(units.size, 'No native ad unit is present in the compiled web assets.');
-  if (adsMode === '--ads=test') {
-    assert.ok(units.has('ca-app-pub-3940256099942544/1712485313'), 'The Google iOS rewarded demo unit is missing.');
-    assert.ok([...units].every(unit => unit.startsWith('ca-app-pub-3940256099942544/')), 'A live ad unit leaked into the simulator test build.');
-  } else {
-    const expectedRewarded = process.env.VITE_ADMOB_REWARDED_IOS || 'ca-app-pub-8003289282406955/7613356581';
-    assert.ok(units.has(expectedRewarded), 'The configured live iOS rewarded unit is missing.');
-    assert.ok([...units].every(unit => !unit.startsWith('ca-app-pub-3940256099942544/')), 'A Google demo ad unit leaked into the live build.');
-  }
+  assertAdInventory(units, {
+    platform: 'ios', mode: inventoryMode, advertisingReady,
+    expectedLive: process.env.VITE_ADMOB_REWARDED_IOS || 'ca-app-pub-8003289282406955/7613356581',
+  });
 }
 console.log(`${basename(directory)}: AdMob configuration, app ID and compiled plugin class verified.`);
-if (adsMode) console.log(`Compiled web inventory verified: ${adsMode.slice(6)} ads.`);
+if (adsMode) console.log(`Compiled web inventory verified: ${inventoryMode} ads.`);

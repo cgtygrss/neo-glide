@@ -32,6 +32,10 @@ public class NeoGlideAuthPlugin extends Plugin {
  private boolean playGamesEnabled;
  private boolean gamesInitialized;
  private boolean appCheckInitialized;
+ private void clearCandidate() {
+  candidate=null;
+  try {FirebaseAuth.getInstance(FirebaseApp.getInstance("candidate")).signOut();} catch(IllegalStateException ignored) { /* No secondary session exists. */ }
+ }
  private FirebaseAuth current() {
   if(FirebaseApp.getApps(getContext()).isEmpty())FirebaseApp.initializeApp(getContext());
   if(!appCheckInitialized){FirebaseAppCheck.getInstance().installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance());appCheckInitialized=true;}
@@ -67,7 +71,7 @@ public class NeoGlideAuthPlugin extends Plugin {
   FirebaseAppCheck.getInstance().getAppCheckToken(false).addOnSuccessListener(result->{JSObject out=new JSObject();out.put("token",result.getToken());call.resolve(out);}).addOnFailureListener(error->call.reject("App verification is unavailable."));
  }
  @PluginMethod public void getRuntimeEnvironment(PluginCall call) {JSObject out=new JSObject();out.put("environment",BuildConfig.STORE_ENVIRONMENT);call.resolve(out);}
- @PluginMethod public void beginSignIn(PluginCall call) {if(!"google".equals(call.getString("provider","google"))){call.reject("Unsupported provider.");return;}getActivity().runOnUiThread(()->choose(call,false,false));}
+ @PluginMethod public void beginSignIn(PluginCall call) {if(!"google".equals(call.getString("provider","google"))){call.reject("Unsupported provider.");return;}clearCandidate();getActivity().runOnUiThread(()->choose(call,false,false));}
  @PluginMethod public void autoSignIn(PluginCall call) {
   SharedPreferences prefs=getContext().getSharedPreferences("neo_glide_auth",0);
   if(prefs.getBoolean("attempted",false)){call.resolve(new JSObject());return;}prefs.edit().putBoolean("attempted",true).apply();
@@ -83,15 +87,16 @@ public class NeoGlideAuthPlugin extends Plugin {
    @Override public void onResult(GetCredentialResponse response) {
     try {
      String token=GoogleIdTokenCredential.createFrom(response.getCredential().getData()).getIdToken();candidate=GoogleAuthProvider.getCredential(token,null);
-     if(automatic){current().signInWithCredential(candidate).addOnSuccessListener(r->resolveUser(call,r.getUser())).addOnFailureListener(e->call.reject(e.getMessage()));return;}
+     if(automatic){current().signInWithCredential(candidate).addOnSuccessListener(r->{clearCandidate();resolveUser(call,r.getUser());}).addOnFailureListener(e->{clearCandidate();call.reject(e.getMessage());});return;}
      FirebaseApp secondary;try{secondary=FirebaseApp.getInstance("candidate");}catch(IllegalStateException e){secondary=FirebaseApp.initializeApp(getContext(),FirebaseApp.getInstance().getOptions(),"candidate");}
-     FirebaseAuth.getInstance(secondary).signInWithCredential(candidate).addOnSuccessListener(r->r.getUser().getIdToken(false).addOnSuccessListener(t->{JSObject out=new JSObject();out.put("user",user(r.getUser()));out.put("token",t.getToken());call.resolve(out);}).addOnFailureListener(e->call.reject(e.getMessage()))).addOnFailureListener(e->call.reject(e.getMessage()));
+     FirebaseAuth secondaryAuth=FirebaseAuth.getInstance(secondary);secondaryAuth.signOut();
+     secondaryAuth.signInWithCredential(candidate).addOnSuccessListener(r->r.getUser().getIdToken(false).addOnSuccessListener(t->{JSObject out=new JSObject();out.put("user",user(r.getUser()));out.put("token",t.getToken());call.resolve(out);}).addOnFailureListener(e->{clearCandidate();call.reject(e.getMessage());})).addOnFailureListener(e->{clearCandidate();call.reject(e.getMessage());});
     }catch(Exception e){call.reject(e.getMessage());}
    }
    @Override public void onError(GetCredentialException error){if(authorizedOnly&&error instanceof androidx.credentials.exceptions.NoCredentialException)choose(call,false,true);else call.reject("Google sign-in cancelled or unavailable.");}
   });
  }
- @PluginMethod public void commitSignIn(PluginCall call) {if(candidate==null){call.reject("Sign in again.");return;}current().signInWithCredential(candidate).addOnSuccessListener(r->{candidate=null;resolveUser(call,r.getUser());}).addOnFailureListener(e->call.reject(e.getMessage()));}
- @PluginMethod public void signOut(PluginCall call) {current().signOut();call.resolve();}
- @PluginMethod public void deleteAccount(PluginCall call) {FirebaseUser user=current().getCurrentUser();if(user==null){call.resolve();return;}user.delete().addOnSuccessListener(v->call.resolve()).addOnFailureListener(e->call.reject(e.getMessage()));}
+ @PluginMethod public void commitSignIn(PluginCall call) {if(candidate==null){call.reject("Sign in again.");return;}current().signInWithCredential(candidate).addOnSuccessListener(r->{clearCandidate();resolveUser(call,r.getUser());}).addOnFailureListener(e->call.reject(e.getMessage()));}
+ @PluginMethod public void signOut(PluginCall call) {current().signOut();clearCandidate();call.resolve();}
+ @PluginMethod public void deleteAccount(PluginCall call) {FirebaseUser user=current().getCurrentUser();if(user==null){clearCandidate();call.resolve();return;}user.delete().addOnSuccessListener(v->{clearCandidate();call.resolve();}).addOnFailureListener(e->call.reject(e.getMessage()));}
 }

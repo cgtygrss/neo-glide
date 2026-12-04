@@ -35,7 +35,6 @@ lane :publish_ios do
     app_version: identity.fetch('version'), build_number: identity.fetch('build'),
     skip_binary_upload: snapshot.fetch('iosExists'), skip_screenshots: true,
     skip_metadata: false, metadata_path: File.join(ROOT, 'ci-output/apple-metadata'),
-    release_notes: { 'en-GB' => File.read(File.join(ROOT, "ci/changes/#{identity.fetch('version')}/en-GB.txt")) },
     submit_for_review: submit_review, automatic_release: true, phased_release: false,
     reject_if_possible: false, force: true,
     run_precheck_before_submit: true, precheck_include_in_app_purchases: false
@@ -55,7 +54,7 @@ lane :publish_android do
     track: config.fetch('androidTrack'), release_status: 'completed',
     version_name: "#{identity.fetch('version')} (#{identity.fetch('build')})",
     metadata_path: File.join(ROOT, 'ci-output/play-metadata'),
-    skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true,
+    skip_upload_metadata: false, skip_upload_images: true, skip_upload_screenshots: true,
     changes_not_sent_for_review: false, rescue_changes_not_sent_for_review: false
   )
 end

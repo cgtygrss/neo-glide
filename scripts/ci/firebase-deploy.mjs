@@ -4,10 +4,12 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { deploymentFunctionsEnvironment } from './functions-config.mjs';
 import { sandboxFunctionTargets } from './release-mode.mjs';
+import { assertLegalReadiness } from './legal-readiness.mjs';
 const require = createRequire(new URL('../../backend/package.json', import.meta.url));
 const { GoogleAuth } = require('google-auth-library');
 const config = JSON.parse(readFileSync('ci/release.json'));
 const sandboxOnly=process.env.SANDBOX_DEPLOY==='true';
+assertLegalReadiness(sandboxOnly ? 'device-test' : 'publish');
 const ledgerEnvironment=sandboxOnly?'firebase-sandbox-validation':'firebase-live';
 const functionsEnvironment=deploymentFunctionsEnvironment(process.env.FIREBASE_FUNCTIONS_ENV||'',{sandboxOnly});
 const base = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}`;
@@ -83,7 +85,7 @@ try {
   if (changed.includes('functions')) execFileSync(cli, ['deploy', '--only', sandboxOnly?sandboxFunctionTargets().join(','):'functions:events', '--project', config.firebaseProject, '--non-interactive'], { stdio: 'inherit' });
   if (changed.includes('admin')) execFileSync(cli, ['deploy', '--only', 'hosting', '--project', config.firebaseProject, '--non-interactive'], { stdio: 'inherit' });
   if (changed.includes('developer')) execFileSync(cli, ['deploy', '--only', 'hosting:developer', '--project', config.firebaseProject, '--non-interactive'], { cwd: 'developer-site', stdio: 'inherit' });
-  for (const path of sandboxOnly?[]:['/privacy.html', '/support.html', '/delete-account.html', '/notices.html', '/app-ads.txt']) {
+  for (const path of sandboxOnly?[]:['/privacy.html', '/kvkk.html', '/terms.html', '/terms-tr.html', '/ads.html', '/ads-tr.html', '/support.html', '/support-tr.html', '/delete-account.html', '/delete-account-tr.html', '/notices.html', '/app-ads.txt']) {
     const response = await fetch(`https://neo-glide-live-developer.web.app${path}`, { signal: AbortSignal.timeout(30000) });
     if (!response.ok) throw new Error(`Developer website check failed: ${path}`);
     const text = await response.text();

@@ -1,0 +1,27 @@
+.game-language-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-weight: 650;
+  font-size: .875rem;
+  margin-block: 8px;
+}
+
+.game-language-select select {
+  max-width: 100%;
+  min-height: 36px;
+  border: 1px solid #8eb8be70;
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #132d3a;
+  color: #edf7f5;
+  color-scheme: dark;
+  font: inherit;
+}
+
+.game-language-select select:focus-visible {
+  outline: 2px solid #ffe5a1;
+  outline-offset: 2px;
+}

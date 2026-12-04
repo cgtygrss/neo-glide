@@ -1,0 +1,42 @@
+{
+  "en": {
+    "appleLocale": "en-GB",
+    "playLocale": "en-GB",
+    "name": "Neo Glide",
+    "subtitle": "Arcade space flight",
+    "shortDescription": "Glide through space, dodge obstacles and customise your fleet.",
+    "description": "Hold to boost, release to glide and see how far you can fly. Weave past obstacles, take on enemy ships and put your reflexes to the test against bosses.\n\nCollect credits as you fly to unlock ships, improve equipment and customise your look. Explore new galaxies and give your ship its own design, trail and shot effects.\n\nPlay locally with progress saved on your device. Optional online features, rewarded ads and credit purchases are subject to availability."
+  },
+  "tr": {
+    "appleLocale": "tr",
+    "playLocale": "tr-TR",
+    "name": "Neo Glide",
+    "subtitle": "Uzayda arcade uçuşu",
+    "shortDescription": "Uzayda süzül, engellerden kaç ve filonu kendi tarzınla donat.",
+    "description": "İtki için basılı tut, süzülmek için bırak ve ne kadar uzağa gidebildiğini gör. Engellerin arasından geç, düşman gemileriyle savaş ve bölüm sonu düşmanlarına karşı reflekslerini sına.\n\nUçuşlarda kredi toplayarak gemiler aç, ekipmanını geliştir ve görünümünü değiştir. Yeni galaksileri keşfet. Gemine kendi tasarımını, motor izini ve atış efektlerini seç.\n\nYerel oyunda ilerlemen cihazında saklanır. İsteğe bağlı çevrimiçi özellikler, ödüllü reklamlar ve kredi satın alımları kullanılabilirliğe bağlıdır."
+  },
+  "de": {
+    "appleLocale": "de-DE",
+    "playLocale": "de-DE",
+    "name": "Neo Glide",
+    "subtitle": "Arcade-Flug im All",
+    "shortDescription": "Gleite durchs All, weiche Hindernissen aus und gestalte deine Flotte.",
+    "description": "Halte die Schubtaste, um aufzusteigen, und lass los, um zu gleiten. Wie weit kommst du? Weiche Hindernissen aus, kämpfe gegen Feindschiffe und teste deine Reflexe in Bosskämpfen.\n\nSammle im Flug Credits, um Schiffe freizuschalten, Ausrüstung zu verbessern und dein Aussehen anzupassen. Entdecke neue Galaxien und wähle Design, Antriebsspur und Schusseffekte für dein Schiff.\n\nIm lokalen Spiel bleibt dein Fortschritt auf deinem Gerät. Online-Funktionen, Belohnungswerbung und Credit-Käufe sind optional und abhängig von der Verfügbarkeit."
+  },
+  "ja": {
+    "appleLocale": "ja",
+    "playLocale": "ja-JP",
+    "name": "Neo Glide",
+    "subtitle": "宇宙アーケードフライト",
+    "shortDescription": "宇宙を飛び、障害物をかわし、集めたクレジットで自分だけの艦隊を作ろう。",
+    "description": "長押しでブースト、放すと滑空。どこまで飛べるか挑戦しよう。障害物をかわし、敵機を撃破し、ボス戦で反射神経を試せます。\n\n飛行中にクレジットを集めて、新しい機体を解放し、装備を強化しよう。新たな銀河を探検し、機体のデザイン、航跡、射撃エフェクトを自由に選べます。\n\nローカルプレイの進行状況は端末に保存されます。オンライン機能、報酬付き広告、クレジット購入は提供状況に応じて利用できます。"
+  },
+  "fr": {
+    "appleLocale": "fr-FR",
+    "playLocale": "fr-FR",
+    "name": "Neo Glide",
+    "subtitle": "Vol spatial arcade",
+    "shortDescription": "Planez dans l’espace, évitez les obstacles et personnalisez votre flotte.",
+    "description": "Maintenez la commande pour accélérer, relâchez pour planer et voyez jusqu’où vous pouvez aller. Évitez les obstacles, affrontez les vaisseaux ennemis et testez vos réflexes face aux boss.\n\nCollectez des crédits en vol pour débloquer des vaisseaux, améliorer votre équipement et personnaliser votre apparence. Explorez de nouvelles galaxies et choisissez le design, la traînée et les effets de tir de votre vaisseau.\n\nEn jeu local, votre progression reste sur l’appareil. Les fonctions en ligne, les publicités récompensées et les achats de crédits sont facultatifs et proposés selon disponibilité."
+  }
+}

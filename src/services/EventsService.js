@@ -5,6 +5,7 @@ import { callServer } from '../account/FirebaseClient.js';
 import { currentAccountId, syncAccount, accountSnapshot } from '../account/AccountService.js';
 import { getLocalProfile, putLocalProfile } from '../account/ProfileStorage.js';
 import { showRewardedAd } from './MonetizationService.js';
+import { isNativeAdMobAvailable } from './AdMobService.js';
 import { onlineServicesAllowed } from '../privacy/AudiencePolicy.js';
 const key=uid=>`neo_glide_events:${uid}`;
 export function eventsSnapshot(uid=currentAccountId()) {if(!onlineServicesAllowed())return null;try{return JSON.parse(accountStorage.getItem(key(uid))||'null');}catch{return null;}}
@@ -32,6 +33,7 @@ function applyResponse(uid,result) {
 export async function joinExpedition() {await syncAccount();if(accountSnapshot().conflict)throw new Error('Resolve your save conflict first.');const uid=currentAccountId();const result=await callServer('join');applyResponse(uid,result);return result;}
 export async function claimEventReward(instanceId,index) {await syncAccount();if(accountSnapshot().conflict)throw new Error('Resolve your save conflict first.');const uid=currentAccountId();const result=await callServer('claim',{instanceId,index});applyResponse(uid,result);return result;}
 export async function eventAd(instanceId,kind,index) {
+ if(!isNativeAdMobAvailable())throw new Error('Event reward ads are currently unavailable.');
  await syncAccount();if(accountSnapshot().conflict)throw new Error('Resolve your save conflict first.');
  const uid=currentAccountId(),intent=await callServer('adIntent',{instanceId,kind,index});
  let rewarded;

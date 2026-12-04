@@ -72,7 +72,7 @@ final class Capture: XCTestCase {
   }
   tap("Back to home"); tap("Pilot career"); capture("06-pilot-career")
   tap("Account"); capture("07-pilot-account")
-  tap("Back to home"); tap("Settings"); capture("08-settings"); tap("Close settings")
+  tap("Back to home"); tap(button("Ayarlar").exists ? "Ayarlar" : "Settings"); capture("08-settings"); tap(button("Ayarları kapat").exists ? "Ayarları kapat" : "Close settings")
   tap("Play")
   if button("Boost — hold to rise").waitForExistence(timeout:12) {
    button("Boost — hold to rise").press(forDuration:1.5)

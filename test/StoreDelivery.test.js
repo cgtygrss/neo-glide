@@ -5,12 +5,15 @@ import { ACCOUNT_KEY, WALLET_KEY, CREDIT_PACKS, STARTER_CREDITS, loadWallet, sav
 import { COSMETICS, ALL_APPEARANCES } from '../src/game/CosmeticsCatalog.js';
 import { cosmeticCreditOffer } from '../src/game/GarageOffers.js';
 import { createStoreClient, createStoreDelivery, configureStoreAccounts } from '../src/services/StoreDelivery.js';
-import { purchaseProduct } from '../src/services/MonetizationService.js';
+import { verifiedProcessingFixture, seedLegalAcknowledgement } from './helpers/PrivacyFixture.js';
+verifiedProcessingFixture();
+const { purchaseProduct } = await import('../src/services/MonetizationService.js');
 
 function storage() {
   const values = new Map();
   globalThis.localStorage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) };
   localStorage.setItem('neo_glide_audience_v1', JSON.stringify({ version: 1, group: 'adult' }));
+  seedLegalAcknowledgement();
   return values;
 }
 const transaction = (transactionId = '1', productId = 'credits_1000') => ({ transactionId, productId, verified: true });

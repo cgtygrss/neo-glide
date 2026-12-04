@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n/useTranslation.js';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import App from '../App.jsx';
 import { configureStoreAccounts } from '../services/StoreDelivery';
@@ -11,6 +12,7 @@ import { onlineServicesAllowed } from '../privacy/AudiencePolicy.js';
 import { initializeRuntimeEnvironment } from './RuntimeEnvironment.js';
 import { isTestRealm, runtimeRealm } from './RuntimeRealm.js';
 import { applyEconomyResponse } from './EconomySync.js';
+import { prepareAdPrivacy } from '../services/AdMobService.js';
 
 function integrateOwnership(owner, result) {
  if(result.economyVersion===1){applyEconomyResponse(owner,result);if(owner===currentAccountId()){notifyWalletChanged();window.dispatchEvent(new Event('neo-account-save-updated'));}return;}
@@ -53,6 +55,7 @@ const storeAccounts = {
  }
 };
 function BoundAccountRuntime({ startupComplete = true }) {
+  const t = useTranslation();
  const account = useSyncExternalStore(subscribeAccount, accountSnapshot);
  useEffect(() => {
   configureStoreAccounts(storeAccounts);
@@ -68,11 +71,32 @@ function BoundAccountRuntime({ startupComplete = true }) {
    }
   });
  }, []);
- return <>{isTestRealm()&&<div role="status" className="test-environment-note">{runtimeRealm() === 'Xcode' ? 'Simulator preview · Local save' : <>Test play — separate from the live game. Device verification: {account.appVerification==='verified'?'Verified':account.appVerification==='missing'?'Missing':'Waiting'}.</>}</div>}<App key={account.generation} startupComplete={startupComplete}/></>;
+ return <>{isTestRealm()&&<div role="status" className="test-environment-note">{runtimeRealm() === 'Xcode' ? t("Simulator preview · Local save") : t('Test play — separate from the live game. Device verification: {0}', [t(account.appVerification === 'verified' ? 'Verified' : account.appVerification === 'missing' ? 'Missing' : 'Waiting')])}</div>}<App key={account.generation} startupComplete={startupComplete}/></>;
 }
 export default function AccountRuntime(props) {
+  const t = useTranslation();
  const [ready,setReady]=useState(false),[error,setError]=useState(''),[attempt,setAttempt]=useState(0);
- useEffect(()=>{let active=true;initializeRuntimeEnvironment().then(()=>{if(active)setReady(true);}).catch(()=>{if(active)setError('App environment could not be verified. Reconnect and try again; your saved progress is unchanged.');});return()=>{active=false;};},[attempt]);
- if(!ready)return <section className="privacy-loading" role="status">{error ? <div className="runtime-card"><h1>Connection check unavailable</h1><p>{error}</p><button type="button" onClick={()=>{setError('');setAttempt(value=>value+1);}}>Retry</button></div> : 'Preparing your saved game…'}</section>;
+ useEffect(() => {
+  if (!props.startupComplete) return;
+  let active = true;
+  let started = false;
+  const enterGame = async () => {
+   if (document.hidden || started) return;
+   started = true;
+   try { await initializeRuntimeEnvironment(); }
+   catch {
+    if (active) setError('App environment could not be verified. Reconnect and try again; your saved progress is unchanged.');
+    return;
+   }
+   if (!active) return;
+   // Eligible devices resolve the provider prompts before account or ad SDK startup.
+   await prepareAdPrivacy().catch(() => { /* The next ad request can retry. */ });
+   if (active) setReady(true);
+  };
+  void enterGame();
+  document.addEventListener('visibilitychange', enterGame);
+  return () => { active = false; document.removeEventListener('visibilitychange', enterGame); };
+ }, [attempt, props.startupComplete]);
+ if(!ready)return <section className="privacy-loading" role="status">{error ? <div className="runtime-card"><h1>{t("Connection check unavailable")}</h1><p>{t(error)}</p><button type="button" onClick={()=>{setError('');setAttempt(value=>value+1);}}>{t("Retry")}</button></div> : t("Preparing your saved game…")}</section>;
  return <BoundAccountRuntime {...props}/>;
 }

@@ -474,6 +474,10 @@ public class NeoGlideAuthPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "NeoGlideAuth"
     public let pluginMethods: [CAPPluginMethod] = ["restoreSession", "signInGuest", "getIdToken", "getAppCheckToken", "getRuntimeEnvironment", "getPlayerProfile", "beginSignIn", "commitSignIn", "autoSignIn", "signOut", "deleteAccount"].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
     private var candidate: AuthCredential?
+    private func clearCandidate() {
+        candidate = nil
+        if let app = FirebaseApp.app(name: "candidate") { try? Auth.auth(app: app).signOut() }
+    }
     private func session() throws -> Auth {
         if FirebaseApp.app() == nil {
             guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { throw NSError(domain: "NeoGlideAuth", code: 1, userInfo: [NSLocalizedDescriptionKey: "Firebase configuration is unavailable."]) }
@@ -552,6 +556,7 @@ public class NeoGlideAuthPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async {
             do {
                 _ = try self.session()
+                self.clearCandidate()
                 if call.getString("provider") == "gamecenter" { self.gameCenter(call, automatic: false); return }
                 guard let clientID = FirebaseApp.app()?.options.clientID else { call.reject("Google OAuth client is not configured."); return }
                 GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
@@ -586,22 +591,32 @@ public class NeoGlideAuthPlugin: CAPPlugin, CAPBridgedPlugin {
     private func prepare(_ credential: AuthCredential, call: CAPPluginCall, automatic: Bool) {
         candidate = credential
         if automatic {
-            Auth.auth().signIn(with: credential) { result, error in if let error { call.reject(error.localizedDescription) } else { call.resolve(self.describe(result?.user)) } }; return
+            Auth.auth().signIn(with: credential) { result, error in self.clearCandidate(); if let error { call.reject(error.localizedDescription) } else { call.resolve(self.describe(result?.user)) } }; return
         }
         if FirebaseApp.app(name: "candidate") == nil, let options = FirebaseApp.app()?.options { FirebaseApp.configure(name: "candidate", options: options) }
         guard let app = FirebaseApp.app(name: "candidate") else { call.reject("Account setup failed."); return }
-        Auth.auth(app: app).signIn(with: credential) { result, error in
-            guard let user = result?.user else { call.reject(error?.localizedDescription ?? "Sign-in failed."); return }
+        let candidateAuth = Auth.auth(app: app)
+        try? candidateAuth.signOut()
+        candidateAuth.signIn(with: credential) { result, error in
+            guard let user = result?.user else { self.clearCandidate(); call.reject(error?.localizedDescription ?? "Sign-in failed."); return }
             user.getIDToken { token, error in
-                guard let token else { call.reject(error?.localizedDescription ?? "Session expired."); return }
+                guard let token else { self.clearCandidate(); call.reject(error?.localizedDescription ?? "Session expired."); return }
                 var output = self.describe(user); output["token"] = token; call.resolve(output)
             }
         }
     }
     @objc func commitSignIn(_ call: CAPPluginCall) {
         guard let credential = candidate else { call.reject("Sign in again."); return }
-        Auth.auth().signIn(with: credential) { result, error in if let error { call.reject(error.localizedDescription) } else { self.candidate = nil; call.resolve(self.describe(result?.user)) } }
+        Auth.auth().signIn(with: credential) { result, error in if let error { call.reject(error.localizedDescription) } else { self.clearCandidate(); call.resolve(self.describe(result?.user)) } }
     }
-    @objc func signOut(_ call: CAPPluginCall) { do { try session().signOut(); call.resolve() } catch { call.reject(error.localizedDescription) } }
-    @objc func deleteAccount(_ call: CAPPluginCall) { do { try session().currentUser?.delete { error in if let error { call.reject(error.localizedDescription) } else { call.resolve() } } } catch { call.reject(error.localizedDescription) } }
+    @objc func signOut(_ call: CAPPluginCall) { do { try session().signOut(); clearCandidate(); GIDSignIn.sharedInstance.signOut(); call.resolve() } catch { call.reject(error.localizedDescription) } }
+    @objc func deleteAccount(_ call: CAPPluginCall) {
+        do {
+            guard let user = try session().currentUser else { clearCandidate(); call.resolve(); return }
+            user.delete { error in
+                if let error { call.reject(error.localizedDescription) }
+                else { self.clearCandidate(); GIDSignIn.sharedInstance.signOut(); call.resolve() }
+            }
+        } catch { call.reject(error.localizedDescription) }
+    }
 }

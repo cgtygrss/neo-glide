@@ -5,8 +5,16 @@ import { publicError } from '../shared/errors.js';
 import { validateSave, equivalentSave } from '../shared/save.js';
 import { initialOnlineSave,protectEconomicSave } from '../shared/online-economy.js';
 import { validateRun, emptyStats, accumulateFlightUsage, chargeFlightClock, DAY } from '../shared/events.js';
+import { LEGAL_VERSIONS } from '../shared/legal-notices.js';
 
 const request=(action,body)=>validateRequest({path:`/api/${action}`,body});
+test('notice acknowledgements allow only current document versions and do not act as broad consent', () => {
+ const legalAcknowledgement = { terms: LEGAL_VERSIONS.terms, privacy: LEGAL_VERSIONS.privacy, kvkk: LEGAL_VERSIONS.kvkk, acknowledgedAt: Date.now() };
+ assert.doesNotThrow(() => request('sync', { economyProtocol: 1, legalAcknowledgement }));
+ for (const patch of [{ terms: 'old' }, { allDataConsent: true }, { acknowledgedAt: Date.now() + 86400000 }]) assert.throws(() => request('sync', { legalAcknowledgement: { ...legalAcknowledgement, ...patch } }));
+ assert.throws(() => request('save', { data: {}, revision: 0, operationId: 'test', legalAcknowledgement }));
+ assert.doesNotThrow(() => request('deleteAccount', {}), 'Data rights cannot require a new service-terms acknowledgement');
+});
 test('authenticated identifiers cannot address other database paths',()=>{
  for(const uid of ['../victim','one/two','',null,'x'.repeat(129)])assert.throws(()=>requireUid(uid));
  assert.equal(requireUid('firebase-UID_123'),'firebase-UID_123');

@@ -2,11 +2,10 @@ import { CREDIT_PACK_CATALOG, usdPrice } from '../../backend/shared/store-catalo
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { beginCosmeticPurchase, endCosmeticPurchase, getPurchaseFlags, getCosmeticOwnership, grantStoreTransaction, isCosmeticPending, markCosmeticPending } from '../game/Economy.js';
 import { COSMETICS } from '../game/CosmeticsCatalog.js';
-import { initializeAdMob, isNativeAdMobAvailable, showAdMobRewardedAd } from './AdMobService.js';
+import { isAdPrivacyOptionsRequired, isNativeAdMobAvailable, showAdMobRewardedAd } from './AdMobService.js';
 import { createStoreClient } from './StoreDelivery.js';
 import { canRetryPendingPurchase, canSimulateWebPurchase, isStoreProductAvailable } from './StorePolicy.js';
 import { displayPriceAmount } from '../game/CatalogSorting.js';
-import { withAdAudioRecovery } from './AdAudioRecovery.js';
 import { runtimeRealm } from '../account/RuntimeRealm.js';
 import { onlineServicesAllowed, requireAdultServices } from '../privacy/AudiencePolicy.js';
 
@@ -24,7 +23,6 @@ export const isNativeStorePlatform = () => isNative();
 const isDevelopment = () => import.meta.env?.DEV === true;
 export const productsForPlatform = platform => platform === 'android' ? PRODUCTS.filter(product => product.cosmeticId) : PRODUCTS;
 const supportedProducts = () => productsForPlatform(getStorePlatform());
-const nativeBridge = () => window.NeoGlideMonetization;
 const hasNativeStore = () => onlineServicesAllowed() && isNative() && ['ios', 'android'].includes(getStorePlatform());
 const appleStore = registerPlugin('NeoGlideStore');
 const storeSubscribers = new Set();
@@ -86,30 +84,16 @@ export function trackMonetizationEvent(name, data = {}) {
 export async function showRewardedAd(placement, ssv) {
   requireAdultServices();
   if (runtimeRealm() === 'Xcode') throw new Error('Rewarded ads are unavailable in the simulator preview.');
+  if (!isNativeAdMobAvailable()) throw new Error('Rewarded ads are unavailable in this version or on this device.');
   trackMonetizationEvent('rewarded_ad_requested', { placement });
-  const bridge = nativeBridge();
-  if (ssv && !isNativeAdMobAvailable()) throw new Error('Event reward ads are available in the mobile app.');
-
-  if (!ssv && bridge?.showRewardedAd) {
-    const result = await withAdAudioRecovery(() => bridge.showRewardedAd({ placement }));
-    if (result?.rewarded) trackMonetizationEvent('rewarded_ad_earned', { placement });
-    return Boolean(result?.rewarded);
+  try {
+    const rewarded = await showAdMobRewardedAd(ssv);
+    if (rewarded) trackMonetizationEvent('rewarded_ad_earned', { placement, provider: 'admob' });
+    return rewarded;
+  } catch (error) {
+    trackMonetizationEvent('rewarded_ad_failed', { placement, provider: 'admob', message: error.message, nativeCode: error.nativeCode ?? null });
+    throw new Error('No ad is available right now. Please try again shortly.', { cause: error });
   }
-
-  if (isNativeAdMobAvailable()) {
-    try {
-      const rewarded = await showAdMobRewardedAd(ssv);
-      if (rewarded) trackMonetizationEvent('rewarded_ad_earned', { placement, provider: 'admob' });
-      return rewarded;
-    } catch (error) {
-      trackMonetizationEvent('rewarded_ad_failed', { placement, provider: 'admob', message: error.message, nativeCode: error.nativeCode ?? null });
-      throw new Error('No ad is available right now. Please try again shortly.', { cause: error });
-    }
-  }
-
-  await new Promise(resolve => setTimeout(resolve, 500));
-  trackMonetizationEvent('rewarded_ad_earned', { placement, testMode: true });
-  return true;
 }
 
 export async function initializeMonetization() {
@@ -118,15 +102,7 @@ export async function initializeMonetization() {
     void refreshStorePurchases().catch(error => trackMonetizationEvent('store_initialization_failed', { message: error.message }));
     void refreshStoreProducts().catch(error => trackMonetizationEvent('store_products_failed', { message: error.message }));
   }
-  if (!isNativeAdMobAvailable()) return;
-  try {
-    const status = await initializeAdMob();
-    trackMonetizationEvent('admob_initialized', status);
-    return status;
-  } catch (error) {
-    trackMonetizationEvent('admob_initialization_failed', { message: error.message });
-    return null;
-  }
+  return { privacyOptionsRequired: isNativeAdMobAvailable() && isAdPrivacyOptionsRequired() };
 }
 
 export async function purchaseProduct(productId) {

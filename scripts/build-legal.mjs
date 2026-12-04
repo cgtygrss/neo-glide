@@ -2,10 +2,19 @@ import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, copyFi
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { legalDocumentIds, legalPage } from '../src/privacy/LegalLanguage.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => readFileSync(resolve(root, file), 'utf8');
 const hash = value => createHash('sha256').update(value).digest('hex');
+const documentHashes = {
+  gameTerms: hash(`${read('docs/legal/game-terms.en.html')}\n${read('docs/legal/game-terms-tr.tr.html')}`),
+  terms: hash(`${read('docs/legal/terms.en.html')}\n${read('docs/legal/terms-tr.tr.html')}`),
+  privacy: hash(read('docs/legal/privacy.en.html')),
+  kvkk: hash(read('docs/legal/kvkk.tr.html')),
+  advertising: hash(`${read('docs/legal/ads.en.html')}\n${read('docs/legal/ads-tr.tr.html')}`),
+};
+writeFileSync(resolve(root, 'backend/shared/legal-document-hashes.json'), JSON.stringify(documentHashes, null, 2) + '\n');
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const native = JSON.parse(read('docs/legal/native-notices.json'));
 native.entries = native.entries.map(entry => ({ ...entry, text: entry.text || native.texts[entry.textHash] }));
@@ -61,15 +70,25 @@ for (const entry of entries) {
   groups.get(id).components.push({ component: entry.component, version: entry.version, source: entry.source });
 }
 const style = `body{margin:0;background:#0b1725;color:#e6f2f0;font:17px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:900px;margin:auto;padding:28px 22px 70px}a{color:#91e3ce;overflow-wrap:anywhere}h1{font-size:32px;line-height:1.2}h2{font-size:22px;margin-top:32px}nav{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 monospace;border:1px solid #44606c;padding:16px;border-radius:12px}li{margin:8px 0}.date{color:#a9c6ce}details{margin:12px 0}summary{cursor:pointer;padding:12px;border:1px solid #44606c;border-radius:10px}a:focus-visible,summary:focus-visible{outline:3px solid #ffe5a1;outline-offset:3px}`;
-const page = (title, body) => `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${title} — Neo Glide</title><style>${style}</style></head><body><main><nav aria-label="Legal documents"><a href="privacy.html">Privacy</a><a href="support.html">Support &amp; parents</a><a href="delete-account.html">Delete account</a><a href="notices.html">Licenses</a></nav>${body}</main></body></html>\n`;
-const familyPage = html => html.replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi, '<span>$1</span>');
+const navigation = language => {
+  const links = legalDocumentIds.map(id => {
+    const { file, title } = legalPage(id, language);
+    return `<a href="${file}.html">${escape(title)}</a>`;
+  }).join('');
+  return `<nav aria-label="${language === 'tr' ? 'Yasal belgeler' : 'Legal documents'}">${links}</nav>`;
+};
+const page = (title, body, language = 'en') => `<!doctype html>\n<html lang="${language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escape(title)} — Neo Glide</title><style>${style}</style></head><body><main>${navigation(language)}${body}</main></body></html>\n`;
+const familyPage = html => html.replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/i, '').replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi, '<span>$1</span>');
 const outputs = ['public/legal', 'public/legal/family', 'developer-site/public'];
 for (const directory of outputs) mkdirSync(resolve(root, directory), { recursive: true });
-for (const document of ['privacy', 'support', 'delete-account']) {
-  const html = page(document, read(`docs/legal/${document}.en.html`));
-  writeFileSync(resolve(root, `public/legal/${document}.html`), html);
-  writeFileSync(resolve(root, `public/legal/family/${document}.html`), familyPage(html));
-  writeFileSync(resolve(root, `developer-site/public/${document}.html`), html);
+for (const language of ['en', 'tr']) {
+  for (const document of legalDocumentIds.filter(id => id !== 'notices')) {
+    const { file, title } = legalPage(document, language);
+    const html = page(title, read(`docs/legal/${file}.${language}.html`), language);
+    writeFileSync(resolve(root, `public/legal/${file}.html`), html);
+    writeFileSync(resolve(root, `public/legal/family/${file}.html`), familyPage(html));
+    writeFileSync(resolve(root, `developer-site/public/${file}.html`), html);
+  }
 }
 const notices = page('Third-party licenses', `<h1>Third-party licenses and music credits</h1><p>Neo Glide includes components and integrations from the following projects. Their original rights and notices are retained independently of the game's own content. This inventory includes runtime dependencies and related platform integrations; not every listed module is active on every platform.</p><p>${entries.length} notice entries, grouped by identical license text. Music remains CC BY 4.0; no artist endorsement is implied.</p>${[...groups.values()].map(group => {
   const names = group.components.map(c => `${c.component} ${c.version}`);

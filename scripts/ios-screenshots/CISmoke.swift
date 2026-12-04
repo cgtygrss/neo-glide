@@ -16,6 +16,7 @@ final class Capture: XCTestCase {
  func testReleaseNavigationAndFlight() {
   continueAfterFailure=false
   XCUIDevice.shared.orientation = .landscapeLeft
+  app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
   addUIInterruptionMonitor(withDescription:"Optional tracking consent") { alert in
    for name in ["Ask App Not to Track","Uygulama Beni Takip Etmesin"] {
     let deny=alert.buttons[name];if deny.exists {deny.tap();return true}
@@ -23,24 +24,35 @@ final class Capture: XCTestCase {
    return false
   }
   app.launch()
+  let welcomeContinue = app.buttons.matching(NSPredicate(format:"label IN %@", ["I accept the terms", "Koşulları kabul ediyorum"])).firstMatch
+  XCTAssertTrue(welcomeContinue.waitForExistence(timeout:40),app.debugDescription)
+  XCTAssertFalse(button("Play").exists,"The welcome dialog should keep the hangar behind it")
+  welcomeContinue.tap()
   XCTAssertTrue(button("Play").waitForExistence(timeout:40),app.debugDescription)
-  XCTAssertFalse(button("Under 13").exists,"First launch must not ask for an age range")
+  let youngerChoice = app.buttons.matching(NSPredicate(format:"label IN %@", ["Under 13", "13 yaş altı"])).firstMatch
+  XCTAssertFalse(youngerChoice.exists,"First launch must not ask for an age range")
   let system=XCUIApplication(bundleIdentifier:"com.apple.springboard")
   for name in ["Ask App Not to Track","Uygulama Beni Takip Etmesin"] {
    let deny=system.buttons[name];if deny.waitForExistence(timeout:2){deny.tap()}
   }
   capture("01-home")
   tap("Pilot career"); tap("Account")
-  tap("Enable online features")
-  XCTAssertTrue(button("Under 13").waitForExistence(timeout:10),app.debugDescription)
+  let onlineButton = app.buttons.matching(NSPredicate(format:"label IN %@", ["Enable online features", "Çevrimiçi özellikleri aç"])).firstMatch
+  XCTAssertTrue(onlineButton.waitForExistence(timeout:20),app.debugDescription)
+  onlineButton.tap()
+  XCTAssertTrue(youngerChoice.waitForExistence(timeout:10),app.debugDescription)
   capture("01-age-only-at-account")
-  tap("Under 13")
-  XCTAssertFalse(button("Enable online features").exists,"A younger selection must remain local")
+  youngerChoice.tap()
+  XCTAssertFalse(onlineButton.exists,"A younger selection must remain local")
   tap("Back to home")
-  tap("Settings")
+  let settings = app.buttons.matching(NSPredicate(format:"label IN %@", ["Settings", "Ayarlar"])).firstMatch
+  XCTAssertTrue(settings.waitForExistence(timeout:20),app.debugDescription)
+  settings.tap()
   XCTAssertTrue(app.staticTexts["NEO GLIDE · v__NEO_GLIDE_VERSION__"].waitForExistence(timeout:5),app.debugDescription)
   capture("02-settings-version")
-  tap("Close settings")
+  let closeSettings = app.buttons.matching(NSPredicate(format:"label IN %@", ["Close settings", "Ayarları kapat"])).firstMatch
+  XCTAssertTrue(closeSettings.waitForExistence(timeout:20),app.debugDescription)
+  closeSettings.tap()
   tap("Garage")
   XCTAssertFalse(button("Credits").exists,"Family play must not expose paid credit packs")
   tap("Ships");tap("Next ship");capture("03-ships")

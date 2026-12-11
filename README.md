@@ -1,12 +1,8 @@
-<img src="docs/portfolio-cover.webp" alt="Concept illustration for Neo Glide" width="180" align="right" />
-
 # Neo Glide
 
 An arcade flight game for iOS and Android. Pilot a glider, explore the garage and build your loadout with ships, weapons and upgrades.
 
 **React · Canvas · Capacitor · Firebase**
-
-<br clear="all" />
 
 ## Experience
 

@@ -1,4 +1,19 @@
+<img src="docs/portfolio-cover.webp" alt="Concept illustration for Neo Glide" width="180" align="right" />
+
 # Neo Glide
+
+An arcade flight game for iOS and Android. Pilot a glider, explore the garage and build your loadout with ships, weapons and upgrades.
+
+**React · Canvas · Capacitor · Firebase**
+
+<br clear="all" />
+
+## Experience
+
+- Canvas gameplay with native iOS and Android wrappers.
+- Ship, weapon and upgrade selection through an in-game garage.
+- Adult account sync, events and server-side purchase verification through Firebase.
+- Local family play for younger players and players with an unknown age.
 
 A React and Canvas arcade game packaged for iOS and Android with Capacitor.
 Firebase provides adult account sync, events and server-side purchase verification.
